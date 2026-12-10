@@ -155,7 +155,11 @@ class AutodiscoveryLinksTest extends TestCase
     {
         $this->setting('ianm-syndication.plugin.forum-format', 'rss');
 
-        foreach ($this->alternateLinks('/t/general') as [$type, $href]) {
+        $links = $this->alternateLinks('/t/general');
+
+        $this->assertCount(4, $links);
+
+        foreach ($links as [$type, $href]) {
             $response = $this->send($this->request('GET', parse_url($href, PHP_URL_PATH)));
 
             $this->assertEquals(200, $response->getStatusCode(), $href);
@@ -172,7 +176,10 @@ class AutodiscoveryLinksTest extends TestCase
 
         $this->assertEquals(200, $response->getStatusCode());
 
-        preg_match_all('#<link rel="alternate" type="([^"]+)"[^>]*href="([^"]+)"#', (string) $response->getBody(), $matches, PREG_SET_ORDER);
+        $this->assertMatchesRegularExpression('#<head>(.*)</head>#s', (string) $response->getBody());
+        preg_match('#<head>(.*)</head>#s', (string) $response->getBody(), $head);
+
+        preg_match_all('#<link rel="alternate" type="([^"]+)"[^>]*href="([^"]+)"#', $head[1], $matches, PREG_SET_ORDER);
 
         return array_map(function ($match) {
             return [$match[1], $match[2]];
