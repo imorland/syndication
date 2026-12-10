@@ -41,6 +41,7 @@ namespace IanM\FlarumFeeds\Listener;
 
 use Flarum\Foundation\Config;
 use Flarum\Frontend\Document;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\Tags\Tag;
 use Illuminate\Support\Arr;
 use Psr\Http\Message\ServerRequestInterface;
@@ -48,6 +49,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class AddClientLinks
 {
+    private const CONTENT_TYPES = [
+        'rss'  => 'application/rss+xml',
+        'atom' => 'application/atom+xml',
+    ];
+
     /**
      * @var TranslatorInterface
      */
@@ -58,16 +64,25 @@ class AddClientLinks
      */
     private $config;
 
-    public function __construct(Config $config, TranslatorInterface $translator)
+    /**
+     * @var SettingsRepositoryInterface
+     */
+    private $settings;
+
+    public function __construct(Config $config, TranslatorInterface $translator, SettingsRepositoryInterface $settings)
     {
         $this->config = $config;
         $this->translator = $translator;
+        $this->settings = $settings;
     }
 
     public function __invoke(Document $view, ServerRequestInterface $request)
     {
-        $this->addAtomFeed($view, 'atom', $this->translator->trans('ianm-syndication.forum.autodiscovery.forum_activity'));
-        $this->addAtomFeed($view, 'atom/discussions', $this->translator->trans('ianm-syndication.forum.autodiscovery.forum_new_discussions'));
+        $format = $this->settings->get('ianm-syndication.plugin.forum-format');
+        $format = is_string($format) && isset(self::CONTENT_TYPES[$format]) ? $format : 'atom';
+
+        $this->addFeed($view, $format, '', $this->translator->trans('ianm-syndication.forum.autodiscovery.forum_activity'));
+        $this->addFeed($view, $format, '/discussions', $this->translator->trans('ianm-syndication.forum.autodiscovery.forum_new_discussions'));
 
         $path = $request->getUri()->getPath();
         $route = $request->getAttribute('routeName');
@@ -77,23 +92,23 @@ class AddClientLinks
             // TODO use real tag name
             $tag_name = str_replace('/t/', '', $path);
 
-            $this->addAtomFeed($view, 'atom'.$path, $this->translator->trans('ianm-syndication.forum.autodiscovery.tag_activity', ['{tag}' => $tag_name]));
-            $this->addAtomFeed($view, 'atom'.$path.'/discussions', $this->translator->trans('ianm-syndication.forum.autodiscovery.tag_new_discussions', ['{tag}' => $tag_name]));
+            $this->addFeed($view, $format, $path, $this->translator->trans('ianm-syndication.forum.autodiscovery.tag_activity', ['{tag}' => $tag_name]));
+            $this->addFeed($view, $format, $path.'/discussions', $this->translator->trans('ianm-syndication.forum.autodiscovery.tag_new_discussions', ['{tag}' => $tag_name]));
         } elseif ($route === 'discussion') {
             // Removes the post number (if any). Reverse routing would be better.
             $path_parts = explode('/', $path);
 
             // TODO add discussion name?
-            $this->addAtomFeed($view, 'atom/d/'.$path_parts[2], $this->translator->trans('ianm-syndication.forum.autodiscovery.discussion_last_posts'));
+            $this->addFeed($view, $format, '/d/'.$path_parts[2], $this->translator->trans('ianm-syndication.forum.autodiscovery.discussion_last_posts'));
         } elseif ($route === 'user') {
             $username = Arr::get($request->getQueryParams(), 'username');
 
-            $this->addAtomFeed($view, "atom/u/$username/posts", $this->translator->trans('ianm-syndication.forum.autodiscovery.user_last_posts'));
+            $this->addFeed($view, $format, "/u/$username/posts", $this->translator->trans('ianm-syndication.forum.autodiscovery.user_last_posts'));
         }
     }
 
-    private function addAtomFeed(Document $view, $url, $title): void
+    private function addFeed(Document $view, string $format, string $path, string $title): void
     {
-        $view->head[] = '<link rel="alternate" type="application/atom+xml" title="'.$title.'" href="'.$this->config->url().'/'.$url.'" />';
+        $view->head[] = '<link rel="alternate" type="'.self::CONTENT_TYPES[$format].'" title="'.$title.'" href="'.$this->config->url().'/'.$format.$path.'" />';
     }
 }
