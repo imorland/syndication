@@ -123,6 +123,27 @@ class AutodiscoveryLinksTest extends TestCase
         ], $this->alternateLinks('/'));
     }
 
+    public static function invalidFormats(): array
+    {
+        return [
+            'unknown' => ['json'],
+            'empty' => [''],
+            'null' => [null],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('invalidFormats')]
+    public function autodiscovery_links_fall_back_to_atom_for_invalid_format(?string $format)
+    {
+        $this->setting('ianm-syndication.plugin.forum-format', $format);
+
+        $this->assertEquals([
+            ['application/atom+xml', 'http://localhost/atom'],
+            ['application/atom+xml', 'http://localhost/atom/discussions'],
+        ], $this->alternateLinks('/'));
+    }
+
     #[Test]
     public function advertised_rss_feeds_are_served_as_rss()
     {
@@ -147,6 +168,6 @@ class AutodiscoveryLinksTest extends TestCase
 
         preg_match_all('#<link rel="alternate" type="([^"]+)"[^>]*href="([^"]+)"#', (string) $response->getBody(), $matches, PREG_SET_ORDER);
 
-        return array_map(fn ($m) => [$m[1], $m[2]], $matches);
+        return array_map(fn ($match) => [$match[1], $match[2]], $matches);
     }
 }

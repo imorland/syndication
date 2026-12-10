@@ -61,7 +61,7 @@ class AddClientLinks
     public function __invoke(Document $view, ServerRequestInterface $request): void
     {
         $format = $this->settings->get('ianm-syndication.plugin.forum-format');
-        $format = isset(self::CONTENT_TYPES[$format]) ? $format : 'atom';
+        $format = is_string($format) && isset(self::CONTENT_TYPES[$format]) ? $format : 'atom';
 
         $this->addFeed($view, $format, '', $this->translator->trans('ianm-syndication.forum.autodiscovery.forum_activity'));
         $this->addFeed($view, $format, '/discussions', $this->translator->trans('ianm-syndication.forum.autodiscovery.forum_new_discussions'));
