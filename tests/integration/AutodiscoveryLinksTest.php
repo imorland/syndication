@@ -75,10 +75,10 @@ class AutodiscoveryLinksTest extends TestCase
     public static function pages(): array
     {
         return [
-            'index' => ['/', ['', '/discussions']],
-            'tag' => ['/t/general', ['', '/discussions', '/t/general', '/t/general/discussions']],
+            'index'      => ['/', ['', '/discussions']],
+            'tag'        => ['/t/general', ['', '/discussions', '/t/general', '/t/general/discussions']],
             'discussion' => ['/d/1-first', ['', '/discussions', '/d/1-first']],
-            'user' => ['/u/normal', ['', '/discussions', '/u/normal/posts']],
+            'user'       => ['/u/normal', ['', '/discussions', '/u/normal/posts']],
         ];
     }
 
@@ -128,8 +128,8 @@ class AutodiscoveryLinksTest extends TestCase
     {
         return [
             'unknown' => ['json'],
-            'empty' => [''],
-            'null' => [null],
+            'empty'   => [''],
+            'null'    => [null],
         ];
     }
 
