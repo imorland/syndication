@@ -30,7 +30,7 @@ Replace `atom` with `rss` on any of these URLs to get the RSS variant.
 
 Discussion-list feeds accept `?sort=latest|top|newest|oldest` to reorder and `?q=<search>` to filter. Both can be combined: `?sort=<sorting>&q=<search>`.
 
-Feeds are linked in the page head for autodiscovery.
+Feeds are linked in the page head for autodiscovery, in the format chosen in the settings.
 
 ### Settings
 
@@ -40,7 +40,7 @@ Feeds are linked in the page head for autodiscovery.
 | Formatted Feeds (HTML) | off | When off, HTML is stripped and entities are decoded so content is plain text. When on, the original HTML is passed through inside a CDATA block (Atom `<content type="html">`). |
 | Entries per feed | 100 | Maximum number of items in each feed response. |
 | Show feed links on the forum | off | Displays an RSS icon on the All Discussions, Tag and Discussion pages. |
-| Forum feed format | Atom | Which format the forum icons link to — Atom or RSS. |
+| Forum feed format | Atom | Which format (Atom or RSS) the forum icons link to and the page head advertises to browsers and feed readers. |
 
 ### Compatibility notes
 
