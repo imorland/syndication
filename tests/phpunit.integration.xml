@@ -7,6 +7,7 @@
     backupStaticProperties="false"
     displayDetailsOnTestsThatTriggerWarnings="true"
     failOnPhpunitDeprecation="true"
+    failOnWarning="true"
     colors="true"
     processIsolation="true"
     stopOnFailure="false"
