@@ -126,11 +126,9 @@ class DiscussionsActivityFeedController extends AbstractFeedController
                 $content->number = 1;
             }
 
-            if ($this->lastTopics) {
-                $author = isset($discussion->relationships->user) ? $this->getRelationship($last_discussions, $discussion->relationships->user)->username : '[deleted]';
-            } else {
-                $author = isset($discussion->relationships->lastPostedUser) ? $this->getRelationship($last_discussions, $discussion->relationships->lastPostedUser)->username : '[deleted]';
-            }
+            $authorRelationship = $this->lastTopics ? 'user' : 'lastPostedUser';
+            $author = $this->getRelationship($last_discussions, $discussion->relationships->{$authorRelationship} ?? null)->username ?? '[deleted]';
+
             $entries[] = [
                 'title'       => $discussion->attributes->title,
                 'content'     => $this->summarize($this->stripHTML($content->contentHtml)),

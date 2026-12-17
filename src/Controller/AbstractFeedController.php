@@ -173,14 +173,11 @@ abstract class AbstractFeedController implements RequestHandlerInterface
     /**
      * Gets a related object in an API document.
      *
-     * @param \stdClass $document     A document.
-     * @param \stdClass $relationship A relationship object in the document.
-     *
      * @return \stdClass|null The related object from the document.
      */
-    protected function getRelationship(\stdClass $document, \stdClass $relationship)
+    protected function getRelationship(\stdClass $document, ?\stdClass $relationship)
     {
-        if (!isset($document->included)) {
+        if (!isset($document->included, $relationship->data)) {
             return null;
         }
 

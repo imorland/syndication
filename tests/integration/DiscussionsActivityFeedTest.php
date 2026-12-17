@@ -75,6 +75,38 @@ class DiscussionsActivityFeedTest extends TestCase
     }
 
     #[Test]
+    public function atom_feeds_label_deleted_discussion_authors_and_last_posters()
+    {
+        $this->database()->table('discussions')->where('id', 1)->update([
+            'user_id' => null,
+            'first_post_id' => null,
+        ]);
+
+        $this->database()->table('discussions')->where('id', 2)->update([
+            'last_posted_user_id' => null,
+            'last_post_id' => null,
+        ]);
+
+        foreach ([
+            '' => ['Public discussion A' => 'normal', 'Public discussion B' => '[deleted]'],
+            '/discussions' => ['Public discussion A' => '[deleted]', 'Public discussion B' => 'normal'],
+        ] as $path => $expectedAuthors) {
+            $response = $this->send($this->request('GET', '/atom'.$path));
+            $this->assertEquals(200, $response->getStatusCode());
+
+            $authors = [];
+            foreach (simplexml_load_string((string) $response->getBody())->entry as $entry) {
+                $authors[(string) $entry->title] = (string) $entry->author->name;
+            }
+            $this->assertEquals($expectedAuthors, $authors);
+
+            $response = $this->send($this->request('GET', '/rss'.$path));
+            $this->assertEquals(200, $response->getStatusCode());
+            $this->assertCount(2, simplexml_load_string((string) $response->getBody())->channel->item);
+        }
+    }
+
+    #[Test]
     public function guest_sees_public_discussions_only()
     {
         $response = $this->send($this->request('GET', '/rss'));

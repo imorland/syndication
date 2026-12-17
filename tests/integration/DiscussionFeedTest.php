@@ -75,6 +75,21 @@ class DiscussionFeedTest extends TestCase
     }
 
     #[Test]
+    public function atom_feed_labels_posts_by_deleted_authors()
+    {
+        $this->database()->table('posts')->where('id', 3)->update(['user_id' => null]);
+
+        $response = $this->send($this->request('GET', '/atom/d/1'));
+
+        $this->assertEquals(200, $response->getStatusCode());
+        $authors = [];
+        foreach (simplexml_load_string((string) $response->getBody())->entry as $entry) {
+            $authors[(string) $entry->content] = (string) $entry->author->name;
+        }
+        $this->assertEquals(['apple' => 'normal', 'banana' => 'normal', 'cherry' => '[deleted]'], $authors);
+    }
+
+    #[Test]
     public function returns_posts_from_discussion()
     {
         $response = $this->send($this->request('GET', '/rss/d/1'));
