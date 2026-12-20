@@ -74,6 +74,7 @@ return [
         ->default('ianm-syndication.plugin.entries-count', 100)
         ->default('ianm-syndication.plugin.forum-format', 'atom')
         ->default('ianm-syndication.plugin.forum-icons', false)
+        ->default('ianm-syndication.plugin.entry-images', true)
         ->serializeToForum('ianm-syndication.plugin.forum-format', 'ianm-syndication.plugin.forum-format')
         ->serializeToForum('ianm-syndication.plugin.forum-icons', 'ianm-syndication.plugin.forum-icons', 'boolVal'),
 
