@@ -40,10 +40,10 @@
 namespace IanM\FlarumFeeds\Controller;
 
 use Flarum\Api\Client as ApiClient;
-use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\UrlGenerator;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
+use IanM\FlarumFeeds\Api\ApiErrorException;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Support\Arr;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -133,7 +133,7 @@ class DiscussionFeedController extends AbstractFeedController
      * @param User    $actor
      * @param array   $params
      *
-     * @throws RouteNotFoundException
+     * @throws ApiErrorException
      *
      * @return object
      */
@@ -152,7 +152,7 @@ class DiscussionFeedController extends AbstractFeedController
      * @param User    $actor
      * @param array   $params
      *
-     * @throws RouteNotFoundException
+     * @throws ApiErrorException
      *
      * @return object
      */

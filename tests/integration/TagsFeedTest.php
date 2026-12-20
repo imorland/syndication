@@ -164,6 +164,13 @@ class TagsFeedTest extends TestCase
                         return $this;
                     }
 
+                    public function withoutErrorHandling(): \Flarum\Api\Client
+                    {
+                        $this->inner = $this->inner->withoutErrorHandling();
+
+                        return $this;
+                    }
+
                     public function withParentRequest(\Psr\Http\Message\ServerRequestInterface $request): \Flarum\Api\Client
                     {
                         $this->inner = $this->inner->withParentRequest($request);

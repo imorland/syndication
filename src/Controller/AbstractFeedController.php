@@ -41,11 +41,11 @@ namespace IanM\FlarumFeeds\Controller;
 
 use DateTime;
 use Flarum\Api\Client as ApiClient;
-use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\RequestUtil;
 use Flarum\Http\UrlGenerator;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
+use IanM\FlarumFeeds\Api\ApiErrorException;
 use IanM\FlarumFeeds\EntryImage;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Support\Str;
@@ -143,16 +143,18 @@ abstract class AbstractFeedController implements RequestHandlerInterface
      * @param array   $params   The API request parameters (if any).
      * @param array   $body     The API request body (if any).
      *
-     * @throws RouteNotFoundException If the API endpoint cannot be found, or if it cannot find what requested.
+     * @throws ApiErrorException If the API answers with an error document instead of throwing.
      *
      * @return \stdClass API response.
      */
     protected function getAPIDocument(Request $request, string $endpoint, User $actor, array $params = [], array $body = [])
     {
-        $response = $this->api->withParentRequest($request)->withQueryParams($params)->withBody($body)->withActor($actor)->get($endpoint);
+        $response = $this->api->withoutErrorHandling()->withParentRequest($request)->withQueryParams($params)->withBody($body)->withActor($actor)->get($endpoint);
 
-        if ($response->getStatusCode() === 404) {
-            throw new RouteNotFoundException();
+        // Errors can still come back as a document: 2.0.x keeps the first call's error handling mode
+        // (https://github.com/flarum/framework/pull/5327), and api middleware may answer instead of throwing.
+        if ($response->getStatusCode() >= 400) {
+            throw new ApiErrorException($endpoint, $response->getStatusCode(), (string) $response->getBody());
         }
 
         return json_decode($response->getBody());
