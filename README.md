@@ -37,7 +37,7 @@ Feeds are linked in the page head for autodiscovery, in the format chosen in the
 | Key | Default | Effect |
 | --- | --- | --- |
 | Full-Text Feeds | off | When off, post content is truncated to ~400 characters. When on, the full body is included. |
-| Formatted Feeds (HTML) | off | When off, HTML is stripped and entities are decoded so content is plain text. When on, the original HTML is passed through inside a CDATA block (Atom `<content type="html">`). |
+| Formatted Feeds (HTML) | off | When off, HTML is stripped and entities are decoded so content is plain text; RSS `<description>`, which readers treat as HTML, gets that text HTML-escaped. When on, the original HTML is passed through inside a CDATA block (Atom `<content type="html">`). |
 | Entry Images | on | Adds the first image of each entry's post (skipping emoji and mention icons and anything inside a spoiler; relative URLs are made absolute) as Media RSS `media:content` and `media:thumbnail`, plus an Atom `<link rel="enclosure">`, so feed readers and tools such as Zapier or IFTTT can show or post it. |
 | Entries per feed | 100 | Maximum number of items in each feed response. |
 | Show feed links on the forum | off | Displays an RSS icon on the All Discussions, Tag and Discussion pages. |

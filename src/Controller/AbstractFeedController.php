@@ -216,7 +216,8 @@ abstract class AbstractFeedController implements RequestHandlerInterface
         if ($this->getSetting('full-text')) {
             return $content;
         } else {
-            return $this->truncate($content, $length, ['exact' => false, 'html' => true]);
+            // Plain-text content has had its entities decoded, so a literal "<" in it is not markup.
+            return $this->truncate($content, $length, ['ending' => '…', 'exact' => false, 'html' => (bool) $this->getSetting('html')]);
         }
     }
 
@@ -233,8 +234,7 @@ abstract class AbstractFeedController implements RequestHandlerInterface
             return $content;
         }
 
-        // Decode entities so plain-text output does not leak `&amp;`, `&#39;`
-        // etc. into Atom <content type="text"> or RSS <description>.
+        // Plain text carries the characters themselves; the RSS template escapes it again for <description>.
         $content = strip_tags($content);
         $content = html_entity_decode($content, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 

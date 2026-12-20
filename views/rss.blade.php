@@ -3,17 +3,17 @@
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
 
     <channel>
-        <title><![CDATA[{!! $title !!}]]></title>
-        @if (!empty($description))<description><![CDATA[{!! $description !!}]]></description>@endif
-        <link><![CDATA[{!! $link !!}]]></link>
+        <title>{!! \IanM\FlarumFeeds\Xml::cdata(e($title)) !!}</title>
+        @if (!empty($description))<description>{!! \IanM\FlarumFeeds\Xml::cdata(e($description)) !!}</description>@endif
+        <link>{!! \IanM\FlarumFeeds\Xml::cdata($link) !!}</link>
         <pubDate>{{ $pubDate->format(DateTime::RSS) }}</pubDate>
         <atom:link href="{{ $self_link }}" rel="self" type="application/rss+xml" />
 
         @foreach ($entries as $entry)
         <item>
-            <title><![CDATA[{!! $entry['title'] !!}]]></title>
+            <title>{!! \IanM\FlarumFeeds\Xml::cdata(e($entry['title'])) !!}</title>
             <link>{{ $entry['link'] }}</link>
-            <description><![CDATA[{!! $entry['content'] !!}]]></description>
+            <description>{!! \IanM\FlarumFeeds\Xml::cdata($html ? $entry['content'] : e($entry['content'])) !!}</description>
             <guid isPermaLink="true">{{ $entry['id'] }}</guid>
             <pubDate>{{ $entry['pubdate']->format(DateTime::RSS) }}</pubDate>
             @if (!empty($entry['image']))
