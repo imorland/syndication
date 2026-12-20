@@ -140,12 +140,58 @@ class FeedFormatTest extends TestCase
     }
 
     #[Test]
-    public function rss_feed_decodes_entities_in_plain_text_mode()
+    public function rss_feed_escapes_plain_text_as_html()
     {
         $response = $this->send($this->request('GET', '/rss'));
         $body = (string) $response->getBody();
 
-        $this->assertStringContainsString('hello world & friends', $body);
-        $this->assertStringNotContainsString('&amp; friends', $body);
+        // RSS <description> is HTML to feed readers, so the decoded text goes back out escaped.
+        $this->assertStringContainsString('hello world &amp; friends', $body);
+    }
+
+    #[Test]
+    public function plain_text_summaries_end_with_an_ellipsis_character()
+    {
+        $this->database()->table('posts')->where('id', 1)->update(['content' => '<t><p>'.str_repeat('word ', 200).'</p></t>']);
+
+        $body = (string) $this->send($this->request('GET', '/atom'))->getBody();
+
+        $this->assertStringContainsString('word…', $body);
+        $this->assertStringNotContainsString('&hellip;', $body);
+    }
+
+    #[Test]
+    public function plain_text_summaries_keep_literal_angle_brackets()
+    {
+        $this->database()->table('posts')->where('id', 1)->update(['content' => '<t><p>I &lt;3 this, a &lt; b, then &lt;b&gt;bold '.str_repeat('word ', 100).'</p></t>']);
+
+        $rss = new \DOMDocument();
+        $rss->loadXML(trim((string) $this->send($this->request('GET', '/rss'))->getBody()));
+        $description = (new \DOMXPath($rss))->evaluate('string(/rss/channel/item/description)');
+
+        $this->assertStringStartsWith('I &lt;3 this, a &lt; b, then &lt;b&gt;bold word', $description);
+        $this->assertStringEndsWith('word…', $description);
+
+        $atom = new \DOMDocument();
+        $atom->loadXML(trim((string) $this->send($this->request('GET', '/atom'))->getBody()));
+        $xpath = new \DOMXPath($atom);
+        $xpath->registerNamespace('atom', 'http://www.w3.org/2005/Atom');
+        $content = $xpath->evaluate('string(/atom:feed/atom:entry/atom:content)');
+
+        $this->assertStringStartsWith('I <3 this, a < b, then <b>bold word', $content);
+        $this->assertStringEndsWith('word…', $content);
+        $this->assertLessThanOrEqual(400, mb_strlen($content));
+    }
+
+    #[Test]
+    public function rss_titles_are_escaped_as_html()
+    {
+        $this->database()->table('discussions')->where('id', 1)->update(['title' => 'Why <b> & <i> break']);
+
+        $rss = new \DOMDocument();
+        $rss->loadXML(trim((string) $this->send($this->request('GET', '/rss/d/1'))->getBody()));
+        $xpath = new \DOMXPath($rss);
+
+        $this->assertSame('Why &lt;b&gt; &amp; &lt;i&gt; break', $xpath->evaluate('string(/rss/channel/item/title)'));
     }
 }
