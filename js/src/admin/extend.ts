@@ -21,6 +21,12 @@ export default [
       help: app.translator.trans('ianm-syndication.admin.settings.html.help'),
     }))
     .setting(() => ({
+      label: app.translator.trans('ianm-syndication.admin.settings.entry-images.label'),
+      setting: 'ianm-syndication.plugin.entry-images',
+      type: 'boolean',
+      help: app.translator.trans('ianm-syndication.admin.settings.entry-images.help'),
+    }))
+    .setting(() => ({
       label: app.translator.trans('ianm-syndication.admin.settings.entries-count'),
       setting: 'ianm-syndication.plugin.entries-count',
       type: 'number',

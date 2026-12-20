@@ -106,6 +106,7 @@ class DiscussionFeedController extends AbstractFeedController
                 'id'          => $this->url->to('forum')->route('discussion', ['id' => $discussion->id, 'near' => $post->attributes->number]),
                 'pubdate'     => $this->parseDate($post->attributes->createdAt),
                 'author'      => $this->getRelationship($posts, $post->relationships->user ?? null)->username ?? '[deleted]',
+                'image'       => $this->getEntryImage($post->attributes->contentHtml),
             ];
 
             $modified = $this->parseDate(Arr::get($post->attributes, 'editedAt', $post->attributes->createdAt));

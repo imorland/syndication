@@ -38,6 +38,12 @@ ianm-syndication:
       html:
         label: "Formatted Feeds"
         help: "Check this to keep the HTML in the generated feeds. If disabled, the feeds will be in plain text."
+      entry-images:
+        label: "Entry Images"
+        help: >-
+          Adds the first image of each entry's post to the feed as a separate field
+          (Media RSS, and an enclosure link in Atom), for feed readers and automation
+          tools such as Zapier or IFTTT that show or post an image with each item.
       entries-count: "How many entries per feed?"
       forum-icons:
         label: Show Atom/RSS feed links on the forum

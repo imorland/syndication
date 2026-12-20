@@ -46,6 +46,7 @@ use Flarum\Http\RequestUtil;
 use Flarum\Http\UrlGenerator;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
+use IanM\FlarumFeeds\EntryImage;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Support\Str;
 use Laminas\Diactoros\Response;
@@ -188,6 +189,18 @@ abstract class AbstractFeedController implements RequestHandlerInterface
         }
 
         return null;
+    }
+
+    /**
+     * @param string|null $html The entry's post HTML, before it is stripped or summarized.
+     */
+    protected function getEntryImage(?string $html): ?EntryImage
+    {
+        if (!$this->getSetting('entry-images') || $html === null) {
+            return null;
+        }
+
+        return EntryImage::first($html, $this->url->to('forum')->base());
     }
 
     /**

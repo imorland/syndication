@@ -79,15 +79,18 @@ class UserPostsFeedController extends AbstractFeedController
 
         /** @var CommentPost $post */
         foreach ($posts as $post) {
+            $html = $post->formatContent($request);
+
             $entries[] = [
                 'title'       => $post->discussion->user_id === $user->id
                     ? $post->discussion->title
                     : $this->translator->trans('ianm-syndication.forum.feeds.entries.user_posts.title_reply', ['{discussion}' => $post->discussion->title]),
-                'content'     => $this->summarize($this->stripHTML($post->formatContent($request))),
+                'content'     => $this->summarize($this->stripHTML($html)),
                 'link'        => $this->url->to('forum')->route('discussion', ['id' => $slugger->forResource(Discussion::class)->toSlug($post->discussion), 'near' => $post->number]),
                 'id'          => $this->url->to('forum')->route('discussion', ['id' => $post->discussion->id, 'near' => $post->number]),
                 'pubdate'     => $this->parseDate($post->created_at->format(DateTime::RFC3339)),
                 'author'      => $username,
+                'image'       => $this->getEntryImage($html),
             ];
 
             $modified = $post->edited_at ?? $post->created_at;
