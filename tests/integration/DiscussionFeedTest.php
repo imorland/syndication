@@ -40,16 +40,37 @@
 namespace IanM\FlarumFeeds\Tests\integration;
 
 use Carbon\Carbon;
+use Flarum\Api\Endpoint\Show;
+use Flarum\Api\Resource\DiscussionResource;
 use Flarum\Discussion\Discussion;
+use Flarum\Extend;
 use Flarum\Post\Post;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 
 class DiscussionFeedTest extends TestCase
 {
     use RetrievesAuthorizedUsers;
+
+    public static function refusingActors(): array
+    {
+        return [
+            'guest'  => [null],
+            'member' => [2],
+        ];
+    }
+
+    private function refuseToShowDiscussions(): void
+    {
+        $this->extend(
+            (new Extend\ApiResource(DiscussionResource::class))
+                ->endpoint(Show::class, fn (Show $endpoint) => $endpoint->can('syndicationTestAbility'))
+        );
+    }
 
     public function setUp(): void
     {
@@ -151,5 +172,90 @@ class DiscussionFeedTest extends TestCase
         $this->assertEquals(200, $response->getStatusCode());
         $this->assertStringContainsString('<feed', $body);
         $this->assertStringContainsString('apple', $body);
+    }
+
+    #[Test]
+    #[DataProvider('refusingActors')]
+    public function feed_answers_like_the_forum_when_the_api_refuses_to_show_the_discussion(?int $actorId)
+    {
+        $this->refuseToShowDiscussions();
+
+        $options = $actorId === null ? [] : ['authenticatedAs' => $actorId];
+
+        // The feeds go first: on Flarum 2.0.x the first internal API call fixes
+        // the API client's error handling mode for the rest of the process.
+        $rss = $this->send($this->request('GET', '/rss/d/1', $options))->getStatusCode();
+        $atom = $this->send($this->request('GET', '/atom/d/1', $options))->getStatusCode();
+        $forum = $this->send($this->request('GET', '/d/1', $options))->getStatusCode();
+
+        $this->assertEquals(403, $forum);
+        $this->assertEquals($forum, $rss);
+        $this->assertEquals($forum, $atom);
+    }
+
+    #[Test]
+    public function feed_asks_a_guest_to_log_in_when_the_api_does()
+    {
+        $this->extend(
+            (new Extend\ApiResource(DiscussionResource::class))
+                ->endpoint(Show::class, fn (Show $endpoint) => $endpoint->authenticated())
+        );
+
+        $atom = $this->send($this->request('GET', '/atom/d/1'))->getStatusCode();
+        $forum = $this->send($this->request('GET', '/d/1'))->getStatusCode();
+
+        $this->assertEquals(401, $forum);
+        $this->assertEquals($forum, $atom);
+    }
+
+    public static function errorDocuments(): array
+    {
+        return [
+            'not found'                => [404, 'not_found', 'not_found', false],
+            'permission denied'        => [403, 'permission_denied', 'permission_denied', false],
+            'rate limited'             => [429, 'too_many_requests', 'too_many_requests', false],
+            'validation error'         => [422, 'validation_error', 'validation_error', false],
+            'refusal without a code'   => [403, null, 'permission_denied', false],
+            'unregistered 4xx'         => [418, null, 'api_error', false],
+            'internal error'           => [500, 'unknown', 'unknown', true],
+            'named server error'       => [503, 'upstream_unavailable', 'upstream_unavailable', true],
+            'server error without one' => [502, null, 'unknown', true],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('errorDocuments')]
+    public function feed_answers_with_the_status_and_type_of_an_error_document_from_the_api(int $status, ?string $code, string $type, bool $reported)
+    {
+        RespondsWithErrorDocument::$status = $status;
+        RespondsWithErrorDocument::$code = $code;
+        $this->extend(
+            (new Extend\Middleware('api'))->add(RespondsWithErrorDocument::class),
+            (new Extend\ErrorHandling())->reporter(RecordsReportedErrors::class)
+        );
+
+        $response = $this->send($this->request('GET', '/atom/d/1'));
+
+        $this->assertEquals($status, $response->getStatusCode());
+        $this->assertEquals($type, json_decode((string) $response->getBody())->errors[0]->code);
+        $this->assertCount($reported ? 1 : 0, RecordsReportedErrors::$errors);
+    }
+
+    #[Test]
+    public function feed_reports_the_api_error_when_showing_the_discussion_fails()
+    {
+        $this->extend(
+            (new Extend\ApiResource(DiscussionResource::class))
+                ->endpoint(Show::class, fn (Show $endpoint) => $endpoint->can(function () {
+                    throw new RuntimeException('Discussion show failed in syndication test');
+                }))
+        );
+
+        $response = $this->send($this->request('GET', '/atom/d/1'));
+        $body = (string) $response->getBody();
+
+        $this->assertEquals(500, $response->getStatusCode());
+        $this->assertStringContainsString('Discussion show failed in syndication test', $body);
+        $this->assertStringNotContainsString('fixPathPart', $body);
     }
 }

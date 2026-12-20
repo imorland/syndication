@@ -66,6 +66,9 @@ return [
     (new Extend\Frontend('forum'))
         ->content(Listener\AddClientLinks::class),
 
+    (new Extend\ErrorHandling())
+        ->handler(Api\ApiErrorException::class, Api\ApiErrorHandler::class),
+
     (new Extend\View())->namespace('flarum-feeds', __DIR__.'/views'),
 
     (new Extend\Settings())
